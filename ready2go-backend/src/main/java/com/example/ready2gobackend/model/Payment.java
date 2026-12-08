@@ -24,7 +24,11 @@ public class Payment {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ticket_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ticket_id")
     private Ticket ticket;
 
     @Column(nullable = false)
@@ -34,11 +38,24 @@ public class Payment {
     @Column(nullable = false)
     private PaymentStatus status;
 
+    @Column(name = "receipt_number", unique = true)
+    private String receiptNumber;
+
+    @Column(name = "card_last4")
+    private String cardLast4;
+
     @Column(name = "provider_txn_id")
     private String providerTxnId;
 
-    @Column(name = "created_at")
+    @Column(name = "failure_reason")
+    private String failureReason;
+
+
+    @Column(name = "created_at", nullable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
 }
 
