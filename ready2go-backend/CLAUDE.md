@@ -9,6 +9,9 @@ Package root: `com.example.ready2gobackend`. David writes mixed English / transl
 `JAVA_HOME` is not set on this machine and `java` on PATH is a Java 8 JRE, so `mvnw` fails with "No compiler is provided".
 Use: `$env:JAVA_HOME="C:\Users\DadidS\.jdks\openjdk-23.0.1"; .\mvnw compile` (or `spring-boot:run`).
 `spring-boot:run` forks a separate JVM: stopping the Maven process can leave the app running on 8081.
+DB password comes from the `DB_PASSWORD` environment variable (`spring.datasource.password=${DB_PASSWORD}`), set for the
+Windows user with `setx`. Never put the real password in `application.properties`. Without the variable, startup fails with
+"Could not resolve placeholder 'DB_PASSWORD'"; IntelliJ and terminals opened before `setx` need a restart to see it.
 
 ## Layout
 `model`, `model/enumerations`, `repository`, `dto`, `service` (interfaces), `service/impl`, `controller`,
