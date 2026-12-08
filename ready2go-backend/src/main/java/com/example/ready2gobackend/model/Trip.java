@@ -1,5 +1,6 @@
 package com.example.ready2gobackend.model;
 
+import com.example.ready2gobackend.model.enumerations.TripStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -43,6 +44,20 @@ public class Trip {
 
     @Column(nullable = false)
     private BigDecimal price;
+
+    @Column(name = "return_price")
+    private BigDecimal returnPrice;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private TripStatus status = TripStatus.SCHEDULED;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
 
     @Version // optimistic locking to prevent double-booking race conditions
     private Long version;

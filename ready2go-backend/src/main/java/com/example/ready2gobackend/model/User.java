@@ -2,7 +2,6 @@ package com.example.ready2gobackend.model;
 
 import com.example.ready2gobackend.model.enumerations.Gender;
 import com.example.ready2gobackend.model.enumerations.Role;
-import com.example.ready2gobackend.model.enumerations.StudentDocStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +10,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -46,15 +47,11 @@ public class User {
 
     @Column(name = "is_student", nullable = false)
     @Builder.Default
-    private boolean isStudent = false;
+    private boolean student = false;
 
-    @Column(name = "student_doc_url")
-    private String studentDocUrl;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "student_doc_status")
-    @Builder.Default
-    private StudentDocStatus studentDocStatus = StudentDocStatus.NONE;
+    @Column(name = "student_valid_until")
+    private LocalDate studentValidUntil;
 
     @Column(name = "created_at", updatable = false)
     @CreationTimestamp
