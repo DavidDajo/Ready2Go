@@ -169,12 +169,14 @@ public class TripCancellationServiceImpl implements TripCancellationService {
             return null;
         }
 
-        // Only the return leg is gone and the passenger already rode the outbound leg:
-        // refunding the whole ticket would refund a trip that was taken, so reopen the return instead
-        if(!outboundCancelled && ticket.getOutboundUsedAt() != null) {
-            return reopenReturn(ticket, tripId, reason);
+        // Business rule:
+        //   outbound trip cancelled -> the whole ticket is refunded (including a return leg already chosen)
+        //   only the return leg cancelled -> the ticket is ALWAYS reopened (OPEN) so the passenger can pick
+        //   another return slot, whether or not the outbound leg was already used
+        if (outboundCancelled) {
+            return refund(ticket, reason);
         }
-        return refund(ticket, reason);
+        return reopenReturn(ticket, tripId, reason);
     }
 
     private TicketOutcome refund(Ticket ticket, String reason) {
