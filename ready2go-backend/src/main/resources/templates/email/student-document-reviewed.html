@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Student document</title></head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#222222;">
+<div style="max-width:600px;margin:0 auto;background:#ffffff;">
+    <div th:replace="~{email/fragments :: header}"></div>
+
+    <div style="padding:24px;">
+        <th:block th:if="${approved}">
+            <h2 style="margin-top:0;color:#2e7d32;">Your student status is approved</h2>
+            <p>
+                You now get a <b>30% student discount</b> on every ticket, applied automatically at checkout.
+            </p>
+            <p>
+                Your student status is valid until <b th:text="${validUntil}">31.10.2027</b>.
+                You can upload a new document from 1 October of that year.
+            </p>
+        </th:block>
+
+        <th:block th:unless="${approved}">
+            <h2 style="margin-top:0;color:#b71c1c;">Your student document was rejected</h2>
+            <p>Reason: <i th:text="${rejectionReason}">reason</i></p>
+            <p>You can upload a new document from your profile.</p>
+        </th:block>
+    </div>
+
+    <div th:replace="~{email/fragments :: footer}"></div>
+</div>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.example.ready2gobackend.service.impl;
 
+import com.example.ready2gobackend.dto.DocumentFile;
 import com.example.ready2gobackend.dto.StudentDocumentResponse;
 import com.example.ready2gobackend.event.StudentDocumentReviewedEvent;
 import com.example.ready2gobackend.exception.BadRequestException;
@@ -11,14 +12,21 @@ import com.example.ready2gobackend.model.enumerations.Role;
 import com.example.ready2gobackend.model.enumerations.StudentDocStatus;
 import com.example.ready2gobackend.repository.StudentDocumentRepository;
 import com.example.ready2gobackend.repository.UserRepository;
+import com.example.ready2gobackend.service.FileStorageService;
 import com.example.ready2gobackend.service.StudentDocumentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -32,16 +40,53 @@ public class StudentDocumentServiceImpl implements StudentDocumentService {
     private static final int VALID_UNTIL_MONTH = 10;
     private static final int VALID_UNTIL_DAY = 31;
 
+    private static final String STORAGE_FOLDER = "student-documents";
+    private static final int MAX_FILENAME_LENGTH = 255;
+
+    // Allowed types, recognised by their first bytes (the client's Content-Type and file name can lie)
+    private enum DocumentType {
+        PDF("application/pdf", "pdf", new byte[]{'%', 'P', 'D', 'F', '-'}),
+        PNG("image/png", "png", new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'}),
+        JPEG("image/jpeg", "jpg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
+
+        final String mimeType;
+        final String extension;
+        final byte[] signature;
+
+        DocumentType(String mimeType, String extension, byte[] signature) {
+            this.mimeType = mimeType;
+            this.extension = extension;
+            this.signature = signature;
+        }
+
+        static DocumentType detect(byte[] content) {
+            for (DocumentType type : values()) {
+                if (content.length >= type.signature.length
+                        && Arrays.equals(content, 0, type.signature.length, type.signature, 0, type.signature.length)) {
+                    return type;
+                }
+            }
+            return null;
+        }
+    }
+
     private final StudentDocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final FileStorageService fileStorage;
 
     @Override
     @Transactional
-    public StudentDocumentResponse submitDocument(Long userId, String fileUrl) {
-        if (fileUrl == null || fileUrl.isBlank()) {
+    public StudentDocumentResponse submitDocument(Long userId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
             throw new BadRequestException("A document file is required");
         }
+        byte[] content = readBytes(file);
+        DocumentType type = DocumentType.detect(content);
+        if (type == null) {
+            throw new BadRequestException("Only PDF, JPEG and PNG files are accepted");
+        }
+
         User user = findUser(userId);
 
         if (documentRepository.existsByUser_IdAndStatus(userId, StudentDocStatus.PENDING)) {
@@ -57,13 +102,32 @@ public class StudentDocumentServiceImpl implements StudentDocumentService {
         user.setStudent(true);
         userRepository.save(user);
 
+        String key = fileStorage.store(content, STORAGE_FOLDER, type.extension);
+        deleteFileOnRollback(key);
+
         StudentDocument document = StudentDocument.builder()
                 .user(user)
-                .fileUrl(fileUrl)
+                .filePath(key)
+                .originalFilename(cleanFilename(file.getOriginalFilename(), type))
+                .contentType(type.mimeType)
+                .fileSize((long) content.length)
                 .status(StudentDocStatus.PENDING)
                 .build();
 
         return toResponse(documentRepository.save(document));
+    }
+
+    @Override
+    public DocumentFile getDocumentFile(Long documentId, Long requesterId) {
+        User requester = findUser(requesterId);
+        StudentDocument document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with id: " + documentId));
+        if (requester.getRole() != Role.ADMIN && !document.getUser().getId().equals(requesterId)) {
+            throw new ForbiddenException("You can only view your own documents");
+        }
+        String contentType = document.getContentType() != null ? document.getContentType() : "application/octet-stream";
+        String filename = document.getOriginalFilename() != null ? document.getOriginalFilename() : "document";
+        return new DocumentFile(fileStorage.load(document.getFilePath()), contentType, filename);
     }
 
     @Override
@@ -153,6 +217,47 @@ public class StudentDocumentServiceImpl implements StudentDocumentService {
         return !today.isBefore(renewalOpensOn(validUntil));
     }
 
+    private static byte[] readBytes(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the uploaded file", e);
+        }
+    }
+
+    // The file is written before the row; if the transaction does not commit, remove it again
+    private void deleteFileOnRollback(String key) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) {
+                    fileStorage.delete(key);
+                }
+            }
+        });
+    }
+
+    // Keep only the last path segment (old browsers send "C:\\...\\file.pdf"), drop control characters,
+    // and make sure the name ends with the real extension
+    static String cleanFilename(String original, DocumentType type) {
+        String name = original == null ? "" : original;
+        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+        name = name.replaceAll("\\p{Cntrl}", "").strip();
+        if (name.isEmpty()) {
+            name = "document";
+        }
+        String suffix = "." + type.extension;
+        boolean hasRightExtension = name.toLowerCase().endsWith(suffix)
+                || (type == DocumentType.JPEG && name.toLowerCase().endsWith(".jpeg"));
+        if (!hasRightExtension) {
+            name = name + suffix;
+        }
+        if (name.length() > MAX_FILENAME_LENGTH) {
+            name = name.substring(name.length() - MAX_FILENAME_LENGTH);
+        }
+        return name;
+    }
+
     private static boolean isDiscountActive(User user) {
         return user.isStudent()
                 && user.getStudentValidUntil() != null
@@ -186,7 +291,10 @@ public class StudentDocumentServiceImpl implements StudentDocumentService {
                 .id(d.getId())
                 .userId(d.getUser().getId())
                 .userEmail(d.getUser().getEmail())
-                .fileUrl(d.getFileUrl())
+                .fileUrl("/api/student-documents/" + d.getId() + "/file")
+                .originalFilename(d.getOriginalFilename())
+                .contentType(d.getContentType())
+                .fileSize(d.getFileSize())
                 .status(d.getStatus())
                 .submittedAt(d.getSubmittedAt())
                 .reviewedAt(d.getReviewedAt())

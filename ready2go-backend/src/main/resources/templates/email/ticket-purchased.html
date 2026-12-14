@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Your ticket</title></head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#222222;">
+<div style="max-width:600px;margin:0 auto;background:#ffffff;">
+    <div th:replace="~{email/fragments :: header}"></div>
+
+    <div style="padding:24px;">
+        <h2 style="margin-top:0;">Payment successful, here is your ticket</h2>
+
+        <table style="width:100%;border-collapse:collapse;font-size:15px;">
+            <tr><td style="padding:4px 0;color:#666666;">Ticket</td>
+                <td style="padding:4px 0;"><b th:text="'#' + ${ticketId}">#1</b>
+                    <span th:text="${returnTicket} ? '(return)' : '(one-way)'">(one-way)</span></td></tr>
+            <tr><td style="padding:4px 0;color:#666666;">Route</td>
+                <td style="padding:4px 0;"><b th:text="${fromCity} + ' → ' + ${toCity}">Skopje → Ohrid</b></td></tr>
+            <tr><td style="padding:4px 0;color:#666666;">Company</td>
+                <td style="padding:4px 0;" th:text="${companyName}">Company</td></tr>
+            <tr><td style="padding:4px 0;color:#666666;">Departure</td>
+                <td style="padding:4px 0;" th:text="${departure}">01.01.2027 08:00</td></tr>
+            <tr><td style="padding:4px 0;color:#666666;">Arrival</td>
+                <td style="padding:4px 0;" th:text="${arrival}">01.01.2027 11:00</td></tr>
+            <tr><td style="padding:4px 0;color:#666666;">Seat</td>
+                <td style="padding:4px 0;" th:text="${seatNumber}">1</td></tr>
+        </table>
+
+        <p th:if="${returnTicket}" style="background:#fff8e1;padding:12px;border-radius:4px;">
+            This is an <b>open return</b> ticket. Choose your return trip
+            (<span th:text="${toCity} + ' → ' + ${fromCity}">Ohrid → Skopje</span>, same company)
+            in <b>My tickets</b> before <b th:text="${expiresAt}">31.01.2027 08:00</b>.
+        </p>
+
+        <div style="text-align:center;margin:24px 0;">
+            <img src="cid:ticket-qr" alt="Ticket QR code" width="280" height="280" style="display:block;margin:0 auto;">
+            <p style="color:#666666;font-size:13px;">
+                Show this QR code to the driver. Boarding opens 2 hours before departure.
+                <span th:if="${returnTicket}">The same code is used for the return trip.</span>
+            </p>
+        </div>
+
+        <h3 style="border-bottom:1px solid #eeeeee;padding-bottom:6px;">Receipt</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            <tr><td style="padding:3px 0;color:#666666;">Receipt number</td>
+                <td style="padding:3px 0;text-align:right;" th:text="${receiptNumber}">RCP-...</td></tr>
+            <tr><td style="padding:3px 0;color:#666666;">Date</td>
+                <td style="padding:3px 0;text-align:right;" th:text="${paidAt}">date</td></tr>
+            <tr th:if="${cardLast4}"><td style="padding:3px 0;color:#666666;">Card</td>
+                <td style="padding:3px 0;text-align:right;" th:text="'**** ' + ${cardLast4}">**** 4242</td></tr>
+            <tr><td style="padding:3px 0;color:#666666;">Ticket price</td>
+                <td style="padding:3px 0;text-align:right;" th:text="${originalPrice}">600.00 MKD</td></tr>
+            <tr th:if="${discountPercent > 0}"><td style="padding:3px 0;color:#666666;"
+                    th:text="'Student discount (' + ${discountPercent} + '%)'">Student discount</td>
+                <td style="padding:3px 0;text-align:right;" th:text="'-' + ${discountAmount}">-180.00 MKD</td></tr>
+            <tr><td style="padding:6px 0;font-weight:bold;border-top:1px solid #eeeeee;">Total paid</td>
+                <td style="padding:6px 0;text-align:right;font-weight:bold;border-top:1px solid #eeeeee;"
+                    th:text="${finalPrice}">420.00 MKD</td></tr>
+        </table>
+    </div>
+
+    <div th:replace="~{email/fragments :: footer}"></div>
+</div>
+</body>
+</html>

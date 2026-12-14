@@ -26,8 +26,20 @@ public class StudentDocument {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "file_url", nullable = false)
-    private String fileUrl;
+    // Storage key (see FileStorageService), not a public URL. Download via GET /api/student-documents/{id}/file
+    @Column(name = "file_path", nullable = false)
+    private String filePath;
+
+    // As sent by the client, only for display and the download name
+    @Column(name = "original_filename")
+    private String originalFilename;
+
+    // Detected from the file content, not taken from the client
+    @Column(name = "content_type")
+    private String contentType;
+
+    @Column(name = "file_size")
+    private Long fileSize;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

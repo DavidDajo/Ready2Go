@@ -1,13 +1,18 @@
 package com.example.ready2gobackend.service;
 
+import com.example.ready2gobackend.dto.DocumentFile;
 import com.example.ready2gobackend.dto.StudentDocumentResponse;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
 public interface StudentDocumentService {
 
-    //The file itself is stored elsewhere (file storage); here we only record its URL/path
-    StudentDocumentResponse submitDocument(Long userId, String fileUrl);
+    //PDF, JPEG or PNG (checked from the content). The file goes to FileStorageService; the row keeps its key.
+    StudentDocumentResponse submitDocument(Long userId, MultipartFile file);
+
+    //The document's file, for its owner or an admin
+    DocumentFile getDocumentFile(Long documentId, Long requesterId);
 
     List<StudentDocumentResponse> getUserDocuments(Long userId);
 

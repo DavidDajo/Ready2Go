@@ -1,4 +1,4 @@
--- Ready2Go schema (PostgreSQL 18). Exported from the ready2go database with pg_dump --schema-only on 2026-12-08.
+-- Ready2Go schema (PostgreSQL 18). Exported from the ready2go database with pg_dump --schema-only on 2026-12-08 (student_document file columns updated 2026-12-14).
 -- The app uses ddl-auto=validate: entities must match this file. Run it on an empty database, then db/dev seed for test data.
 
 --
@@ -219,12 +219,15 @@ ALTER SEQUENCE public.seat_reservation_id_seq OWNED BY public.seat_reservation.i
 CREATE TABLE public.student_document (
     id bigint NOT NULL,
     user_id bigint NOT NULL,
-    file_url character varying(500) NOT NULL,
+    file_path character varying(500) NOT NULL,
     status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
     submitted_at timestamp without time zone DEFAULT now() NOT NULL,
     reviewed_by bigint,
     reviewed_at timestamp without time zone,
     rejection_reason character varying(255),
+    original_filename character varying(255),
+    content_type character varying(100),
+    file_size bigint,
     CONSTRAINT student_document_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))
 );
 

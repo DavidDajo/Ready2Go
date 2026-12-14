@@ -1,0 +1,28 @@
+# Repository root (backend and frontend have their own .gitignore files too)
+
+### Local Postman files (requests live in the Postman app) ###
+/postman/
+/.postman/
+
+### Uploaded files, if the app is started from the repository root ###
+/uploads/
+
+### IDEs ###
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+### Build output ###
+target/
+
+### Local secrets and personal settings ###
+.env
+.claude/settings.local.json
+# The line above only matches at the repository root; this one also covers ready2go-backend/.claude/
+**/.claude/settings.local.json
+
+### OS ###
+.DS_Store
+Thumbs.db

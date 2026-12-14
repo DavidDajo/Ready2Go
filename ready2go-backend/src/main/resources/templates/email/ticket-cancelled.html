@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Trip cancelled</title></head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#222222;">
+<div style="max-width:600px;margin:0 auto;background:#ffffff;">
+    <div th:replace="~{email/fragments :: header}"></div>
+
+    <div style="padding:24px;">
+        <!-- Outbound cancelled: full refund -->
+        <th:block th:if="${refunded}">
+            <h2 style="margin-top:0;color:#b71c1c;">Your trip was cancelled</h2>
+            <p>
+                <span th:text="${companyName}">Company</span> cancelled the trip
+                <b th:text="${fromCity} + ' → ' + ${toCity}">Skopje → Ohrid</b>
+                departing <b th:text="${departure}">01.01.2027 08:00</b>
+                (ticket <span th:text="'#' + ${ticketId}">#1</span>).
+            </p>
+            <p style="background:#e8f5e9;padding:12px;border-radius:4px;">
+                We refunded <b th:text="${refundedAmount}">600.00 MKD</b>
+                <span th:if="${cardLast4}" th:text="'to your card ending in ' + ${cardLast4}">to your card</span>.
+                <span th:if="${returnTicket}">The refund covers both directions of your return ticket.</span>
+                It can take a few business days to appear on your statement.
+            </p>
+        </th:block>
+
+        <!-- Only the return leg cancelled: the ticket is open again -->
+        <th:block th:unless="${refunded}">
+            <h2 style="margin-top:0;color:#e65100;">Your return trip was cancelled</h2>
+            <p>
+                <span th:text="${companyName}">Company</span> cancelled the return trip
+                <b th:text="${toCity} + ' → ' + ${fromCity}">Ohrid → Skopje</b> you had chosen
+                (ticket <span th:text="'#' + ${ticketId}">#1</span>).
+            </p>
+            <p style="background:#fff8e1;padding:12px;border-radius:4px;">
+                Your ticket is <b>open</b> again and already paid. Choose a new return trip in <b>My tickets</b>
+                before <b th:text="${expiresAt}">31.01.2027 08:00</b>.
+            </p>
+        </th:block>
+
+        <p th:if="${reason}">Reason given by the company: <i th:text="${reason}">reason</i></p>
+        <p>We are sorry for the inconvenience.</p>
+    </div>
+
+    <div th:replace="~{email/fragments :: footer}"></div>
+</div>
+</body>
+</html>

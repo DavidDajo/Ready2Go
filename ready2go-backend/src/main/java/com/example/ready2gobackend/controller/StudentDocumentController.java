@@ -1,16 +1,19 @@
 package com.example.ready2gobackend.controller;
 
 import com.example.ready2gobackend.dto.DocumentRejectRequest;
-import com.example.ready2gobackend.dto.StudentDocumentRequest;
+import com.example.ready2gobackend.dto.DocumentFile;
 import com.example.ready2gobackend.dto.StudentDocumentResponse;
 import com.example.ready2gobackend.security.AccessGuard;
 import com.example.ready2gobackend.security.CurrentUserId;
 import com.example.ready2gobackend.service.StudentDocumentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.core.io.Resource;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -23,11 +26,27 @@ public class StudentDocumentController {
 
     // ---- student -----
 
-    @PostMapping
+    // multipart/form-data with one part named "file" (PDF, JPEG or PNG, max 5 MB)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public StudentDocumentResponse submit(@CurrentUserId Long userId,
-                                          @Valid @RequestBody StudentDocumentRequest request) {
-        return studentDocumentService.submitDocument(userId, request.getFileUrl());
+                                          @RequestPart("file") MultipartFile file) {
+        return studentDocumentService.submitDocument(userId, file);
+    }
+
+    // ---- owner or admin -----
+
+    @GetMapping("/{id}/file")
+    public ResponseEntity<Resource> file(@CurrentUserId Long userId,
+                                         @PathVariable("id") Long id) {
+        DocumentFile file = studentDocumentService.getDocumentFile(id, userId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline().filename(file.filename(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(file.content());
     }
 
     @GetMapping("/me")
